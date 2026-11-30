@@ -27,6 +27,7 @@ let reconnectDelay    = 500;        // ms – doubles on each failure (max 30 s)
 const MAX_DELAY       = 30000;
 let currentBubble     = null;       // the assistant bubble being streamed into
 let isStreaming        = false;
+let agentActive        = false;
 
 // ===========================================================================
 // Simple Markdown → HTML
@@ -129,6 +130,10 @@ function connect() {
   // -- close / error -------------------------------------------------------
   ws.addEventListener('close', () => {
     console.warn('[ws] disconnected');
+    isStreaming = false;
+    currentBubble = null;
+    showTyping(false);
+    setAgentStatus(false);
     setConnectionStatus(false);
     scheduleReconnect();
   });
@@ -160,10 +165,12 @@ function handleServerEvent(data) {
 
     case 'status':
       setAgentStatus(data.agent_active);
+      if (data.status_message && !data.agent_active) addSystemNote(data.status_message);
       break;
 
     case 'response_start':
       isStreaming = true;
+      updateSendButton();
       currentBubble = startAssistantBubble();
       showTyping(true);
       break;
@@ -186,6 +193,7 @@ function handleServerEvent(data) {
       }
       currentBubble = null;
       isStreaming = false;
+      updateSendButton();
       break;
 
     case 'error':
@@ -194,6 +202,7 @@ function handleServerEvent(data) {
       addSystemNote(`Error: ${data.message}`);
       isStreaming = false;
       currentBubble = null;
+      updateSendButton();
       break;
 
     default:
@@ -209,7 +218,7 @@ async function fetchHistory() {
   try {
     const res = await fetch('/api/history');
     const { history } = await res.json();
-    if (!history || history.length === 0) return;
+    if (!Array.isArray(history) || history.length === 0 || isStreaming) return;
 
     // Clear chat and re-render
     chatEl.innerHTML = '';
@@ -231,11 +240,18 @@ function setConnectionStatus(connected) {
     statusDot.classList.remove('connected');
     statusLabel.textContent = 'Disconnected';
   }
+  updateSendButton();
 }
 
 function setAgentStatus(active) {
+  agentActive = active;
   agentLabel.textContent = active ? 'Agent Active' : 'Agent Inactive';
   agentLabel.style.color  = active ? 'var(--success)' : 'var(--danger)';
+  updateSendButton();
+}
+
+function updateSendButton() {
+  sendBtn.disabled = !agentActive || ws?.readyState !== WebSocket.OPEN || isStreaming;
 }
 
 function showTyping(visible) {
@@ -258,10 +274,12 @@ function addSystemNote(text) {
 
 function sendMessage() {
   const text = inputEl.value.trim();
-  if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (!text || sendBtn.disabled) return;
 
   addMessage('user', text);
   ws.send(JSON.stringify({ type: 'message', content: text }));
+  isStreaming = true;
+  updateSendButton();
   inputEl.value = '';
   inputEl.focus();
 }

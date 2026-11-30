@@ -31,7 +31,7 @@ import {
 } from '../types';
 
 const SETTINGS_KEY = '@antigravity_settings';
-const DEFAULT_HOST = '192.168.1.100';
+const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = '8765';
 
 interface ChatScreenProps {

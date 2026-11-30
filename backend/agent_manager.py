@@ -47,7 +47,7 @@ class AgentManager:
         self._active: bool = False
         self._history: List[ChatMessage] = []
         self._lock = asyncio.Lock()
-        self._status_message: str = ""
+        self._status_message: str = "SDK agent stopped."
 
         # Broadcast callback – set by the FastAPI app so tokens are pushed
         # to all connected WebSocket clients.
@@ -102,11 +102,11 @@ class AgentManager:
             try:
                 api_key = os.getenv("GEMINI_API_KEY")
                 config = LocalAgentConfig(
-                    system_instructions=(
-                        "You are Antigravity, an AI assistant being controlled remotely "
-                        "from a phone and laptop. Answer questions and help code concisely."
+                    system_instructions=os.getenv(
+                        "AGENT_SYSTEM_PROMPT",
+                        "You are an AI assistant. Answer questions and help with code concisely.",
                     ),
-                    capabilities=CapabilitiesConfig(),
+                    capabilities=CapabilitiesConfig(enabled_tools=[], enable_subagents=False),
                     api_key=api_key if api_key else None,
                 )
                 self._agent = Agent(config)
@@ -114,13 +114,9 @@ class AgentManager:
                 self._active = True
                 self._status_message = "Agent active"
                 logger.info("Antigravity agent started successfully")
-            except Exception as exc:
-                self._status_message = str(exc)
-                logger.warning(
-                    "Could not start Antigravity agent (%s). "
-                    "Ensure GEMINI_API_KEY is configured in backend/.env if required.",
-                    exc,
-                )
+            except Exception:
+                self._status_message = "SDK agent could not start. Check backend/.env and the server log."
+                logger.exception("Could not start the SDK agent")
                 self._agent = None
                 self._active = False
                 raise
@@ -133,14 +129,15 @@ class AgentManager:
                 return
 
             logger.info("Stopping Antigravity agent …")
+            self._active = False
+            self._status_message = "SDK agent is stopping."
             try:
                 await self._agent.__aexit__(None, None, None)
             except Exception:
                 logger.exception("Error while stopping agent")
             finally:
                 self._agent = None
-                self._active = False
-                self._status_message = "Agent stopped"
+                self._status_message = "SDK agent stopped."
                 logger.info("Antigravity agent stopped")
 
     # -- Chat ---------------------------------------------------------------
@@ -153,12 +150,7 @@ class AgentManager:
         once the agent finishes.
         """
         if not self._active or self._agent is None:
-            err_msg = (
-                "Agent is not active. Please ensure GEMINI_API_KEY is configured "
-                "in backend/.env and start the agent."
-            )
-            await self._emit({"type": "error", "message": err_msg})
-            raise RuntimeError(err_msg)
+            raise RuntimeError(self._status_message)
 
         # Record user message
         self._history.append(ChatMessage(role="user", content=prompt))
@@ -166,19 +158,12 @@ class AgentManager:
         # Signal response start
         await self._emit({"type": "response_start"})
 
-        full_response = ""
-
-        try:
-            # chat() returns a ChatResponse that is an asynchronous generator of tokens
-            response = await self._agent.chat(prompt)
-            async for token in response:
-                full_response += token
-                await self._emit({"type": "token", "content": token})
-
-        except Exception as exc:
-            logger.exception("Error during agent chat")
-            await self._emit({"type": "error", "message": str(exc)})
-            raise
+        chunks: list[str] = []
+        response = await self._agent.chat(prompt)
+        async for token in response:
+            chunks.append(token)
+            await self._emit({"type": "token", "content": token})
+        full_response = "".join(chunks)
 
         # Record assistant response
         self._history.append(ChatMessage(role="assistant", content=full_response))

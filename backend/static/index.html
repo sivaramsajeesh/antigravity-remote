@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity Remote Control</title>
+  <title>Antigravity SDK Prototype</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>" />
   <!-- Inter font for a clean, modern look -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +19,7 @@
   <header class="header">
     <div class="header__brand">
       <span class="emoji">🚀</span>
-      Antigravity Remote
+      SDK Prototype
     </div>
     <div class="header__status">
       <span id="agent-label" style="color:var(--text-muted)">Agent Inactive</span>
@@ -27,6 +27,11 @@
       <span id="status-label">Disconnected</span>
     </div>
   </header>
+
+  <aside class="remote-control">
+    <a href="https://antigravity.google.com/">Open Google Remote Control</a> to continue your
+    desktop conversation from your phone. <a href="https://antigravity.google/docs/remote-control/">Setup guide</a>
+  </aside>
 
   <!-- ===== Chat Messages ===== -->
   <main class="chat" id="chat">
@@ -47,9 +52,10 @@
       class="input-bar__field"
       type="text"
       placeholder="Send a message…"
+      aria-label="Prompt for the SDK agent"
       autocomplete="off"
     />
-    <button id="send-btn" class="input-bar__send" aria-label="Send message">
+    <button id="send-btn" class="input-bar__send" aria-label="Send message" disabled>
       &#9654;
     </button>
   </div>

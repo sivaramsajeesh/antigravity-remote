@@ -336,3 +336,20 @@ body {
     padding: 10px 10px;
   }
 }
+
+.remote-control {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.remote-control a {
+  color: #bdbaff;
+}
+
+.input-bar__send:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

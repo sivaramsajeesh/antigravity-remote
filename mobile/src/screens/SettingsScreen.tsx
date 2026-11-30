@@ -27,7 +27,7 @@ import { WebSocketService } from '../services/websocket';
 import { AppSettings, ConnectionStatus } from '../types';
 
 const SETTINGS_KEY = '@antigravity_settings';
-const DEFAULT_HOST = '192.168.1.100';
+const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = '8765';
 
 interface SettingsScreenProps {
@@ -153,7 +153,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
                 style={styles.input}
                 value={host}
                 onChangeText={setHost}
-                placeholder="e.g. 192.168.1.100"
+                placeholder="127.0.0.1"
                 placeholderTextColor="rgba(255,255,255,0.3)"
                 autoCapitalize="none"
                 autoCorrect={false}
