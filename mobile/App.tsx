@@ -13,9 +13,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ChatScreen } from './src/screens/ChatScreen';
+import { RemoteControlScreen } from './src/screens/RemoteControlScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 
 export type RootStackParamList = {
+  RemoteControl: undefined;
   Chat: undefined;
   Settings: undefined;
 };
@@ -39,7 +41,7 @@ export default function App() {
       <StatusBar style="light" />
       <NavigationContainer theme={customDarkTheme}>
         <Stack.Navigator
-          initialRouteName="Chat"
+          initialRouteName="RemoteControl"
           screenOptions={{
             headerStyle: {
               backgroundColor: '#0f1320',
@@ -53,14 +55,21 @@ export default function App() {
           }}
         >
           <Stack.Screen
+            name="RemoteControl"
+            component={RemoteControlScreen}
+            options={{ title: 'Antigravity Remote' }}
+          />
+          <Stack.Screen
             name="Chat"
             component={ChatScreen}
             options={({ navigation }) => ({
-              title: '🚀 Antigravity Remote',
+              title: 'SDK Prototype',
               headerRight: () => (
                 <Pressable
                   onPress={() => navigation.navigate('Settings')}
                   style={styles.headerButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Prototype settings"
                   hitSlop={12}
                 >
                   <Ionicons name="settings-outline" size={22} color="#cbd5e1" />
